@@ -36,11 +36,15 @@ Its only dependency is nanom (header-only, fetched by CMake). Apache-2.0.
 | UDP, TCP (header) | `udp_view`, `tcp_view` | `udp`, `tcp` (pseudo-header checksums, SRv6-aware) |
 | SOME/IP, SOME/IP-TP | `someip_view`, `someip_tp_view`, `someip_messages` | `someip{.tp = ...}`, or `someip` + `someip_tp` layers |
 | SOME/IP-SD entries + all option types | `sd_view`, `sd_entries`, `sd_options`, `sd_config_items` | `someip_sd` (whole payload); fixed-size `sd_header`, `sd_service_entry`, `sd_eventgroup_entry`, `sd_options_length`, `sd_ipv4_option`, `sd_ipv6_option`, `sd_load_balancing_option`; runtime-typed `sd_entry`, `sd_option` |
-| AUTOSAR PDU-over-IP (SoAd header) | `soad_pdus` | `soad_pdu`, `soad_pdu_header` |
+| AUTOSAR PDU-over-IP (SoAd header) | `soad_pdus` | `soad_pdu`, `soad_pdu_header`, `e2e_soad_pdu` |
 | AUTOSAR IpduM container PDUs (short / long header, BE / LE) | `ipdum_pdus` | `ipdum_container`; one header as a layer: `ipdum_short_header`, `ipdum_long_header` (+ `_le`), `ipdum_pdu_header` (config at run time) |
+| AUTOSAR E2E (Profiles 1/2/4/5/6/7/11/22 via `nanom/layout/e2e.hpp`) | `e2e::checker`, `e2e::check_pdu` | `e2e::protector`, `e2e::protect_pdu`, `e2e_soad_pdu` |
+| IEEE 1588v2 (PTPv2) & IEEE 802.1AS (gPTP, L2 `0x88F7` & UDP 319/320) | `ptp_view`, `ptp_tlvs` (`pkt.ptp()`) | `ptp_header`, `ptp_sync_body`, `ptp_pdelay_req_body`, `ptp_delay_resp_body`, `ptp_announce_body`, `ptp_followup_info_tlv` |
+| IEEE 802.1AB LLDP (`0x88CC`) | `lldp_tlvs`, `lldp_tlv` (`pkt.lldp()`) | `lldp_tlv_layer`, `lldp_end` |
 
-Plus: the one-pass `packet` view, zero-copy `reassembler` (IPv4, IPv6, SOME/IP-TP), and a
-runtime `registry` with a compile-time fast path.
+Plus: the one-pass `packet` view, zero-copy `reassembler` (IPv4, IPv6, SOME/IP-TP), a runtime
+`registry` with a compile-time fast path, and opt-in `<nanowire/debug.hpp>` (`explain_packet` /
+`explain_layer`).
 
 ## Quick start
 
@@ -171,6 +175,7 @@ make_frame(soad_pdu_header{.id = 0x300}, ipdum_short_header_le{.id = 0x42}, raw{
 | `sd_ipv4_option`, `sd_ipv6_option`, `sd_load_balancing_option` | `wire::sd_ipv4_option`, `wire::sd_ipv6_option`, `wire::sd_load_balancing_option` |
 | `soad_pdu_header` | `wire::soad_pdu_hdr` |
 | `ipdum_short_header` / `_le`, `ipdum_long_header` / `_le` | `ipdum_hdr_t<header, byte order>`: `wire::ipdum_short_hdr` / `_le`, `wire::ipdum_long_hdr` / `_le` |
+| `ptp_header`, `ptp_sync_body`, `ptp_pdelay_req_body`, `ptp_delay_resp_body`, `ptp_announce_body`, `ptp_followup_info_tlv` | `wire::ptp_hdr`, `wire::ptp_sync_body`, `wire::ptp_pdelay_req_body`, `wire::ptp_delay_resp_body`, `wire::ptp_announce_body`, `wire::ptp_followup_info_tlv` |
 
 `sd_entry` / `sd_option` (kind chosen by `.type` at run time) and `ipdum_pdu_header` (layout from an
 `ipdum_config`) remain as conveniences; they are written through the typed builders above.
@@ -257,6 +262,9 @@ valgrind --tool=callgrind --toggle-collect='*frame_once*' ./build/bench/build_fr
   conflicting overlap under each policy, timeout, capacity eviction, limits, tokens, zero-copy
   aliasing proof, no allocation in steady state.
 - `test_dispatch` — registry routing, dyn decoders, SD, PDUs, containers, TP through the registry.
+- `test_extensions` — `nanom::test::check_roundtrip` property tests across all `wire::*` structs,
+  IEEE 1588v2 / 802.1AS PTP (L2 + UDP), IEEE 802.1AB LLDP, AUTOSAR E2E (`e2e_soad_pdu`, `check_pdu`),
+  and `explain_packet` / `explain_layer`.
 - `test_golden_shark` — field-by-field agreement with nanom_shark on nanom's test captures and a
   generated capture (incl. byte-identical reassembled datagrams).
 - `oracle_*` — scapy as an independent oracle: nanowire's reading of scapy-built packets equals
@@ -271,8 +279,9 @@ CI (`.github/workflows/ci.yml`): GCC 13 and Clang 18, Release and ASan+UBSan, `-
 ## Layout
 
 ```
-include/nanowire/   core, ethernet, ip, transport, someip, someip_sd, autosar_pdu,
-                    packet, build, reassembly, dispatch, nanowire (umbrella), detail/checksum
+include/nanowire/   core, ethernet, ip, transport, someip, someip_sd, autosar_pdu, e2e,
+                    ptp, lldp, packet, build, reassembly, dispatch, debug (opt-in),
+                    nanowire (umbrella), detail/checksum
 tests/              ctest suites, oracle/scapy_oracle.py, data/ (committed scapy vectors)
 bench/              packet_walk_bench, build_frame_bench, gen_capture.py
 ```

@@ -9,6 +9,7 @@ nanowire_test(test_protocols)
 nanowire_test(test_malformed)
 nanowire_test(test_reassembly)
 nanowire_test(test_dispatch)
+nanowire_test(test_extensions)
 
 find_package(Python3 COMPONENTS Interpreter)
 

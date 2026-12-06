@@ -1,0 +1,31 @@
+# nanowire
+
+> Header-only C++23 network & automotive protocol core built on `nanom` (`181cfad`). One
+> `NANOM_DESCRIBE` wire definition per protocol drives zero-copy views (`packet::parse`), frame
+> builders (`build_frame`), compile-time field offsets/patching (`patch<>`), zero-copy reassembly,
+> and runtime dispatch. Zero allocations on the hot path. Apache-2.0.
+
+## Headers (`include/nanowire/`)
+
+- `core.hpp`: `bytes`/`mut_bytes`, constexpr `ip4()`/`ip6()`/`mac()`, `field<W, "name">`, `patch<W, "name">`, `field_offset_v`, `emit_wire`, `build_ctx`.
+- `ethernet.hpp`: Ethernet II (`eth_hdr`, `ethernet_view`, `eth`) & 802.1Q/802.1ad VLAN (`vlan_tag`, `vlan_view`, `vlan`).
+- `ip.hpp`: IPv4 + `ipv4_options` TLV range, IPv6 + `ipv6_ext_range` (HbH, Routing/SRv6 SRH, Fragment, DstOpts, AH), builders.
+- `transport.hpp`: UDP & TCP views + builders with pseudo-header checksums.
+- `someip.hpp`, `someip_sd.hpp`: SOME/IP, SOME/IP-TP, SOME/IP-SD entries/options (views + fixed-size builders).
+- `autosar_pdu.hpp`: SoAd PDU-over-IP (`soad_pdus`, `soad_pdu`, `soad_pdu_header`) and IpduM containers (`ipdum_pdus`, BE/LE short/long headers).
+- `e2e.hpp`: AUTOSAR E2E protection bridge over `<nanom/layout/e2e.hpp>` (Profiles 1/2/4/5/6/7/11/22): `e2e::check_pdu`, `e2e::protect_pdu`, `e2e_soad_pdu`.
+- `ptp.hpp`: IEEE 1588v2 (PTPv2) & 802.1AS (gPTP) for L2 `0x88F7` and UDP `319`/`320` (`ptp_view`, `ptp_tlvs`, `ptp_header`, `ptp_sync_body`, `ptp_pdelay_req_body`, `ptp_delay_resp_body`, `ptp_announce_body`, `ptp_followup_info_tlv`).
+- `lldp.hpp`: IEEE 802.1AB LLDP (`0x88CC`): `lldp_tlvs`, `lldp_tlv` structured accessors, `lldp_tlv_layer`, `lldp_end`.
+- `packet.hpp`: 48-byte single-pass `packet::parse(frame)` with `.eth()`, `.vlan(i)`, `.ipv4()`, `.ipv6()`, `.udp()`, `.tcp()`, `.someip()`, `.ptp()`, `.lldp()`.
+- `build.hpp`: `build_frame(buf, layers...)` and `make_frame(layers...)`.
+- `reassembly.hpp`: Zero-copy `ipv4_reassembler`, `ipv6_reassembler`, `someip_tp_reassembler`.
+- `dispatch.hpp`: Runtime `registry` + compile-time `dispatch_static`.
+- `debug.hpp` *(opt-in)*: `explain_packet(pkt)` & `explain_layer<W>(bytes)` over `<nanom/debug.hpp>`.
+
+## Build & Test
+
+```sh
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNANOWIRE_WERROR=ON
+cmake --build build -j
+ctest --test-dir build --output-on-failure -j
+```
