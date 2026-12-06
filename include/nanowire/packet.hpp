@@ -20,6 +20,8 @@
 
 #include <nanowire/ethernet.hpp>
 #include <nanowire/ip.hpp>
+#include <nanowire/lldp.hpp>
+#include <nanowire/ptp.hpp>
 #include <nanowire/someip.hpp>
 #include <nanowire/transport.hpp>
 
@@ -256,6 +258,22 @@ class packet {
     return someip_view(p_ + pay_off_, pay_end_ - pay_off_);
   }
   constexpr someip_messages someip_all() const noexcept { return someip_messages(payload()); }
+
+  /// IEEE 1588v2 / 802.1AS PTP message: L2 EtherType 0x88F7 or L4 UDP ports 319/320.
+  constexpr std::optional<ptp_view> ptp() const noexcept {
+    if (ethertype_ == ethertype::ptp) return ptp_view::parse(l3_bytes());
+    if (l4_ == l4_kind::udp) {
+      const u16 dp = dst_port(), sp = src_port();
+      if (dp == port::ptp_event || dp == port::ptp_general || sp == port::ptp_event || sp == port::ptp_general)
+        return ptp_view::parse(payload());
+    }
+    return std::nullopt;
+  }
+
+  /// IEEE 802.1AB LLDP TLV range (empty when ethertype != 0x88CC).
+  constexpr lldp_tlvs lldp() const noexcept {
+    return ethertype_ == ethertype::lldp ? lldp_tlvs(l3_bytes()) : lldp_tlvs(bytes{});
+  }
 
  private:
   static constexpr u8 has_eth = 1, fragment = 2, malformed = 4;

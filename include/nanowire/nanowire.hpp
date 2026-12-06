@@ -9,10 +9,14 @@
 //   someip.hpp       SOME/IP header, SOME/IP-TP header, message iteration
 //   someip_sd.hpp    SOME/IP Service Discovery entries and options
 //   autosar_pdu.hpp  PDU-over-IP (SoAd) and IpduM container PDUs
+//   e2e.hpp          AUTOSAR E2E protection bridge (Profiles 1/2/4/5/6/7/11/22)
+//   ptp.hpp          IEEE 1588v2 (PTPv2) & IEEE 802.1AS (gPTP)
+//   lldp.hpp         IEEE 802.1AB Link Layer Discovery Protocol (LLDP)
 //   packet.hpp       one-pass packet view
 //   build.hpp        frame composition from builder values
 //   reassembly.hpp   zero-copy reassembly (IPv4, IPv6, SOME/IP-TP)
 //   dispatch.hpp     runtime registry + compile-time dispatch
+//   (opt-in) debug.hpp  Wireshark-style field-by-field packet explainer
 #ifndef NANOWIRE_NANOWIRE_HPP_INCLUDED
 #define NANOWIRE_NANOWIRE_HPP_INCLUDED
 
@@ -20,9 +24,12 @@
 #include <nanowire/build.hpp>
 #include <nanowire/core.hpp>
 #include <nanowire/dispatch.hpp>
+#include <nanowire/e2e.hpp>
 #include <nanowire/ethernet.hpp>
 #include <nanowire/ip.hpp>
+#include <nanowire/lldp.hpp>
 #include <nanowire/packet.hpp>
+#include <nanowire/ptp.hpp>
 #include <nanowire/reassembly.hpp>
 #include <nanowire/someip.hpp>
 #include <nanowire/someip_sd.hpp>
